@@ -98,6 +98,16 @@ cross-toolchain together with a Qt6 build for `win64_mingw`.
    wine ~/Qt/6.10.3/mingw_64/bin/windeployqt.exe build-windows/qtdskbrowser.exe
    ```
 
+## Building on macOS
+
+With Qt 6 installed (e.g. via the Qt online installer or `brew install qt`),
+the normal CMake build produces an app bundle, `build/qtdskbrowser.app`.
+To make it self-contained and wrap it in a disk image:
+
+```bash
+macdeployqt build/qtdskbrowser.app -dmg
+```
+
 ## License notes
 
 The character ROM font data in `glyphs.h` is the Amstrad CPC's own

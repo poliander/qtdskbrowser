@@ -44,5 +44,16 @@ if (WIN32)
     set_target_properties(qtdskbrowser PROPERTIES WIN32_EXECUTABLE TRUE)
 endif()
 
+if (APPLE)
+    # Build a proper .app bundle on macOS so macdeployqt can package it.
+    set_target_properties(qtdskbrowser PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_BUNDLE_NAME "qtdskbrowser"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.qtdskbrowser"
+    )
+endif()
+
 include(GNUInstallDirs)
-install(TARGETS qtdskbrowser RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS qtdskbrowser
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    BUNDLE DESTINATION .)

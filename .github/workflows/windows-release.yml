@@ -42,6 +42,8 @@ jobs:
           cd dist/bin
           zip -r "$GITHUB_WORKSPACE/qtdskbrowser-${GITHUB_REF_NAME}-windows-x64.zip" .
 
+      # The macOS workflow publishes to the same release; whichever job
+      # finishes first creates it, the other one uploads its asset to it.
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -49,4 +51,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             "qtdskbrowser-${GITHUB_REF_NAME}-windows-x64.zip" \
             --title "$GITHUB_REF_NAME" \
-            --generate-notes
+            --generate-notes \
+          || gh release upload "$GITHUB_REF_NAME" \
+            "qtdskbrowser-${GITHUB_REF_NAME}-windows-x64.zip" --clobber
