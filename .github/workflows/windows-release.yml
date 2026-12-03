@@ -6,41 +6,52 @@ on:
       - 'v*'
 
 env:
-  # The qt6-docker image only publishes mingw (Windows) kits up to Qt 6.7;
-  # bump this once a newer one becomes available.
-  QT_DOCKER_IMAGE: stateoftheartio/qt6:6.7-mingw-aqt
+  QT_VERSION: '6.10.3'
 
 permissions:
   contents: write
 
 jobs:
   windows-release:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Cross-compile Windows binary
-        run: |
-          mkdir -p dist
-          chmod 777 dist
-          docker run --rm \
-            -v "$PWD:/home/user/project:ro" \
-            -v "$PWD/dist:/home/user/dist" \
-            "$QT_DOCKER_IMAGE" sh -c '
-              set -e
-              qt-cmake /home/user/project -G Ninja -B /home/user/build
-              cmake --build /home/user/build
-              cmake --install /home/user/build --prefix /home/user/dist
-              cd /home/user/dist/bin
-              windeployqt --no-opengl-sw --no-system-d3d-compiler --no-translations --no-network \
-                --no-svg --skip-plugin-types generic,imageformats,iconengines qtdskbrowser.exe
-            '
+      # Qt's win64_mingw kit must be built with the exact MinGW toolchain it
+      # was compiled with, so install that one alongside it.
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_mingw
+          tools: tools_mingw1310
+          cache: true
 
-      - name: Package release archive
+      # Put Qt's MinGW ahead of any other compiler preinstalled on the runner.
+      - name: Add MinGW to PATH
+        run: cygpath -u "$IQTA_TOOLS/mingw1310_64/bin" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          cmake --install build --prefix dist
+
+      - name: Deploy Qt
         run: |
           cd dist/bin
-          zip -r "$GITHUB_WORKSPACE/qtdskbrowser-${GITHUB_REF_NAME}-windows-x64.zip" .
+          windeployqt --release --no-opengl-sw --no-system-d3d-compiler --no-translations --no-network \
+            --no-svg --skip-plugin-types generic,imageformats,iconengines qtdskbrowser.exe
+
+      - name: Package release archive
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/bin/* `
+            -DestinationPath "qtdskbrowser-$env:GITHUB_REF_NAME-windows-x64.zip"
 
       # The macOS workflow publishes to the same release; whichever job
       # finishes first creates it, the other one uploads its asset to it.
